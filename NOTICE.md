@@ -29,6 +29,12 @@ LBC Ultra include, among others:
   uninstall feedback form now point at lbchub.site (or are removed), so LBC Ultra
   users are not sent to Nanobrowser's pages.
 - Version bumped to 3.0.0.
+- The developer test panel, checks and scenarios are excluded from the
+  product/store build (autorun development builds only).
+- `LICENSE.txt` and `NOTICE.txt` ship inside the extension package.
+- Brand icons are generated at build time from
+  `scripts/generate-brand-assets.mjs` so the repository alone
+  reproduces the shipped zip.
 
 References to Nanobrowser that remain in the code are intentional: attribution
 (this file, the About page, and `LICENSE`), migration of data left by the old
