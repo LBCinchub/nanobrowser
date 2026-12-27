@@ -1,7 +1,10 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Analytics in a real worker, against the fixture server's fake PostHog endpoint (an autorun build sends only there):
-// the ping once a day, nothing while a switch is off, turning usage counts off clears them, a failed send tried again
-// and dropped after three, a real install's week, Delete everything keeping the switches, an old version's "off"
-// applied and a switch turned off before the first panel open. What the check changes is put back at the end.
+// LBC Ultra analytics are opt-in, so a fresh install sends and counts nothing until both switches are turned on
+// explicitly; then the ping once a day, nothing while a switch is off, turning usage counts off clears them, a
+// failed send tried again and dropped after three, a real install's week, Delete everything keeping the switches,
+// an old version's choice not carried over and a switch turned off before the first panel open. What the check
+// changes is put back at the end.
 import {
   ANALYTICS_COUNTS_KEY,
   ANALYTICS_KEY,
@@ -46,8 +49,17 @@ defineCheck({
       await analyticsReady();
       await reset();
 
-      // A real install: this week, and the first ping says it is new. A second trigger the same day sends nothing.
+      // Opt-in: a fresh install has both switches off, so nothing is sent and nothing is counted.
       await recordInstall();
+      await sendDue('panel');
+      await count('runs.started');
+      const offByDefault =
+        (await received()).length === 0 &&
+        !(await chrome.storage.local.get(ANALYTICS_COUNTS_KEY))[ANALYTICS_COUNTS_KEY];
+      await setSwitches(true, true);
+
+      // A real install, opted in: this week, and the first ping says it is new. A second trigger the same day
+      // sends nothing.
       await sendDue('panel');
       await sendDue('run');
       const first = await received();
@@ -59,9 +71,9 @@ defineCheck({
         ping.properties.$geoip_disable === true &&
         ping.api_key === 'autorun';
 
-      // Usage counts: on by default, so today's run is counted; yesterday's counts go out as one day.
+      // Usage counts: opted in above, so today's run is counted; yesterday's counts go out as one day.
       await count('runs.started');
-      const countedByDefault =
+      const countedWhenOptedIn =
         (
           (await chrome.storage.local.get(ANALYTICS_COUNTS_KEY))[ANALYTICS_COUNTS_KEY] as
             Record<string, Record<string, number>> | undefined
@@ -106,10 +118,11 @@ defineCheck({
       const keptSwitches = kept.analyticsPing === false && kept.analyticsStats === true;
       const unknownWeek = afterDelete?.installWeek === 'unknown' && !afterDelete.newInstall;
 
-      // An update from v0.2 with its switch off: both off, nothing sent.
+      // An update from v0.2, where analytics were on by default: the old choice is not carried over, so both
+      // stay off until the user opts in, and nothing is sent.
       await chrome.storage.local.remove([...ANALYTICS_KEYS, 'nb.settings']);
       await chrome.storage.local.set({
-        [UPGRADE_KEY]: { at: '', favorites: 0, blockedSites: 0, skippedSites: 0, allowList: 0, analytics: false },
+        [UPGRADE_KEY]: { at: '', favorites: 0, blockedSites: 0, skippedSites: 0, allowList: 0, analytics: true },
       });
       restartAnalytics();
       await analyticsReady();
@@ -129,10 +142,11 @@ defineCheck({
       const stayedOff = !((await settingsStorage.get()) as Settings).analyticsPing;
 
       const result = {
+        offByDefault,
         pingOnce,
         installWeek,
         personless,
-        countedByDefault,
+        countedWhenOptedIn,
         usageSent,
         countedToday,
         cleared,

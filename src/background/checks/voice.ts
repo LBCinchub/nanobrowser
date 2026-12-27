@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Voice input in headless Chrome, with Chrome's fake microphone (a tone, allowed without a prompt) and the fixture
 // server's fake OpenAI voice model. With no voice model chosen, the microphone button says to choose one in Settings;
 // Settings → Providers → Voice input offers the OpenAI provider's voice model once it has a key; a recording then
@@ -113,7 +114,7 @@ defineCheck({
     await waitForLoad(mic.id!);
     await sleep(600);
     const [title] = await chrome.tabs.query({ active: true, currentWindow: true });
-    report.micPage = title?.title === 'Microphone for Nanobrowser';
+    report.micPage = title?.title === 'Microphone for LBC Ultra';
     await chrome.tabs.remove(mic.id!);
 
     await chrome.storage.local.set({

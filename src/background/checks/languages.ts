@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Languages. The interface switches language at runtime, in the panel and the settings page, from the in-app picker;
 // the answer language reaches the system prompt; the strings Chrome shows itself come from the extension's locales.
 import type { DEFAULT_SETTINGS } from '@src/store/settings';
@@ -59,7 +60,7 @@ defineCheck({
         answerLanguage: system.includes('Answer in Simplified Chinese'),
         promptStaysEnglish: system.includes('## Untrusted content'),
         chromeStrings:
-          chrome.i18n.getMessage('extName') === 'Nanobrowser' && !!chrome.i18n.getMessage('menuAskAboutSelection'),
+          chrome.i18n.getMessage('extName') === 'LBC Ultra' && !!chrome.i18n.getMessage('menuAskAboutSelection'),
         image,
       };
       if (Object.values(report).includes(false)) {

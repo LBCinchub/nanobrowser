@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Onboarding. With no model, the panel's readiness check says a model is needed and links to the welcome page's model
 // step. There, "Local" with LM Studio at the fixture server's fake model lists it, tests its tool calling and makes it
 // the default; Next waits for that, and Set it later is turned off by it; the tips show; Finish marks onboarding done.
@@ -64,8 +65,8 @@ defineCheck({
     await waitForLoad(welcome.id!);
     await sleep(600);
     try {
-      const first = await bodyWith('Welcome to Nanobrowser');
-      const coachMark = first.includes('Pin Nanobrowser to the toolbar');
+      const first = await bodyWith('Welcome to LBC Ultra');
+      const coachMark = first.includes('Pin LBC Ultra to the toolbar');
       const welcomeImage = await chrome.tabs.captureVisibleTab(welcome.windowId, { format: 'png' });
       await page('click', { label: 'Next' });
       await bodyWith('Pick a model: run one on your computer');
@@ -106,7 +107,7 @@ defineCheck({
         settingsOpened,
         locked,
         readinessSaid:
-          readiness.includes('Choose a model to start') && readiness.includes('Nanobrowser needs a model to chat.'),
+          readiness.includes('Choose a model to start') && readiness.includes('LBC Ultra needs a model to chat.'),
         coachMark,
         nextWaits,
         laterOff,

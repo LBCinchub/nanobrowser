@@ -1,8 +1,12 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 import { describe, expect, it, vi } from 'vitest';
 import {
   bedrockProblem,
   bedrockRegion,
   createModel,
+  isLbcUltraBaseUrl,
+  LBC_ULTRA_BASE_URL,
+  lbcUltraFetch,
   openAICompatibleBaseUrl,
   parseBedrockKey,
   redactingFetch,
@@ -218,10 +222,21 @@ describe('providers', () => {
     for (const part of [token, encodeURIComponent(token), secret]) expect(text).not.toContain(part);
   });
 
+  it('LBC Ultra (Astra): chat completions go to the single proxy path', async () => {
+    const r = await capture({
+      kind: 'openai-compatible',
+      modelName: 'gpt-6.3-astra',
+      apiKey: 'session-token',
+      baseUrl: LBC_ULTRA_BASE_URL,
+    });
+    expect(r.url).toBe('https://lbchub.site/functions/lbcUltraChat');
+    expect(r.headers.get('authorization')).toBe('Bearer session-token');
+  });
+
   it('OpenRouter sends its headers', async () => {
     const r = await capture({ kind: 'openrouter', modelName: 'anthropic/claude-sonnet-5.5', apiKey: 'or' });
     expect(r.url).toBe('https://openrouter.ai/api/v1/chat/completions');
-    expect(r.headers.get('x-title')).toBe('Nanobrowser');
+    expect(r.headers.get('x-title')).toBe('LBC Ultra');
   });
 });
 
@@ -254,6 +269,45 @@ describe('redactingFetch', () => {
     const response = await redactingFetch('ABSKbearerkey123', base)('https://example.test');
     expect(response).toBe(ok);
     expect(response.bodyUsed).toBe(false);
+  });
+});
+
+describe('lbcUltraFetch', () => {
+  it('rewrites only the proxy chat/models paths, everything else untouched', async () => {
+    const seen: string[] = [];
+    const base = vi.fn(async (input: RequestInfo | URL) => {
+      seen.push(String(input));
+      return new Response('{}', { status: 200 });
+    }) as unknown as typeof globalThis.fetch;
+    const send = lbcUltraFetch(base);
+    await send('https://lbchub.site/functions/lbcUltraChat/v1/chat/completions', { method: 'POST' });
+    await send('https://lbchub.site/functions/lbcUltraChat/v1/models');
+    await send('https://lbchub.site/functions/lbcUltraChat/chat/completions', { method: 'POST' });
+    await send('https://lbchub.site/functions/lbcUltraChat/models');
+    await send('https://lbchub.site/functions/lbcUltraChat/v1/other');
+    await send('https://example.test/functions/lbcUltraChat/v1/models');
+    await send('https://api.example.test/v1/chat/completions', { method: 'POST' });
+    expect(seen).toEqual([
+      'https://lbchub.site/functions/lbcUltraChat',
+      'https://lbchub.site/functions/lbcUltraChat',
+      'https://lbchub.site/functions/lbcUltraChat',
+      'https://lbchub.site/functions/lbcUltraChat',
+      'https://lbchub.site/functions/lbcUltraChat/v1/other',
+      'https://example.test/functions/lbcUltraChat/v1/models',
+      'https://api.example.test/v1/chat/completions',
+    ]);
+    expect(isLbcUltraBaseUrl('https://lbchub.site/functions/lbcUltraChat/v1/')).toBe(true);
+    expect(isLbcUltraBaseUrl('https://lbchub.site/functions/lbcUltraChat')).toBe(true);
+    expect(isLbcUltraBaseUrl('https://example.test/v1')).toBe(false);
+    expect(isLbcUltraBaseUrl(undefined)).toBe(false);
+    // A bare proxy base URL (no /v1) normalizes to the /v1 base; the /v1 form is unchanged.
+    expect(openAICompatibleBaseUrl('openai-compatible', 'https://lbchub.site/functions/lbcUltraChat')).toBe(
+      LBC_ULTRA_BASE_URL,
+    );
+    expect(openAICompatibleBaseUrl('openai-compatible', 'https://lbchub.site/functions/lbcUltraChat/')).toBe(
+      LBC_ULTRA_BASE_URL,
+    );
+    expect(openAICompatibleBaseUrl('openai-compatible', LBC_ULTRA_BASE_URL)).toBe(LBC_ULTRA_BASE_URL);
   });
 });
 

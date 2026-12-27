@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Settings → Providers: the default model with its reasoning effort and context window, then voice input, whose voice
 // model comes from an OpenAI or Gemini provider, then the list of providers with their keys, base URLs and models. Test models calls
 // src/llm from this page; settings are written through chrome.storage, with no worker command.
@@ -12,6 +13,7 @@ import {
   DEFAULT_SETTINGS,
   findModel,
   keysStorage,
+  LBC_ULTRA_BASE_URL,
   LOCAL_KINDS,
   providersStorage,
   setContextWindow,
@@ -60,6 +62,14 @@ const EMPTY_KEYS: Record<string, string> = {};
  * providers of their own.
  */
 const PRESETS: Array<{ id: string; label: string; baseUrl: string; keyUrl: string }> = [
+  {
+    // Seeded by default on fresh installs (src/store/settings.ts). The key field takes the user's own
+    // lbchub.site session token; no key or secret ships in code.
+    id: 'lbc-ultra-astra',
+    label: 'LBC Ultra (Astra)',
+    baseUrl: LBC_ULTRA_BASE_URL,
+    keyUrl: 'https://lbchub.site',
+  },
   {
     id: 'xai',
     label: 'xAI Grok',
@@ -566,6 +576,9 @@ function ProviderItem({ provider }: { provider: ProviderConfig }) {
             />
             {provider.kind === 'bedrock' ? (
               <span className="text-sm text-nb-muted">{t('models.bedrockKey')}</span>
+            ) : null}
+            {provider.baseUrl === LBC_ULTRA_BASE_URL ? (
+              <span className="text-sm text-nb-muted">{t('models.lbcKeyHint')}</span>
             ) : null}
             {keyUrl && !key ? <KeyLink href={keyUrl} /> : null}
           </Line>

@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Provider factories, ported from the current Nanobrowser's src/background/llm/providers.ts and reduced to the
 // providers of the first release. The loop runs tools itself, so a model handle is only a model, its call settings and
 // its provider options.
@@ -34,6 +35,55 @@ export interface ChatModel {
 export interface CreateModelOptions {
   /** Custom fetch, used by tests to inspect requests. */
   fetch?: typeof fetch;
+}
+
+/**
+ * The LBC Ultra (Astra) provider: a single-path proxy at lbchub.site. It answers chat on POST and the model list on
+ * GET at the same address, so the OpenAI-compatible paths the SDK appends (`/v1/chat/completions`, `/v1/models`)
+ * are rewritten back to that one path by `lbcUltraFetch`. The base URL keeps its `/v1` shape so the provider card,
+ * the catalogue and generic OpenAI-compatible handling see a normal endpoint.
+ */
+export const LBC_ULTRA_PROXY_URL = 'https://lbchub.site/functions/lbcUltraChat';
+export const LBC_ULTRA_BASE_URL = `${LBC_ULTRA_PROXY_URL}/v1`;
+
+/** Whether a provider base URL is the LBC Ultra proxy (with or without its `/v1` suffix or a trailing slash). */
+export function isLbcUltraBaseUrl(baseUrl?: string): boolean {
+  const url = baseUrl?.trim().replace(/\/+$/, '');
+  return url === LBC_ULTRA_PROXY_URL || url === LBC_ULTRA_BASE_URL;
+}
+
+/**
+ * A fetch for the LBC Ultra proxy only: requests the SDK addresses to `.../lbcUltraChat/v1/chat/completions` or
+ * `.../lbcUltraChat/v1/models` go to the single proxy path instead, method, headers and body unchanged (POST is
+ * chat, GET is the model list). The bare forms without `/v1` (`.../lbcUltraChat/chat/completions`,
+ * `.../lbcUltraChat/models`, from a base URL typed without the suffix) are rewritten the same way. Every other
+ * request passes through untouched.
+ */
+export function lbcUltraFetch(base?: typeof fetch): typeof fetch {
+  const send: typeof fetch = base ?? ((input, init) => globalThis.fetch(input, init));
+  return async (input, init) => {
+    const raw = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
+    let url: URL;
+    try {
+      url = new URL(raw);
+    } catch {
+      return send(input, init);
+    }
+    const path = url.pathname.replace(/\/+$/, '');
+    const proxyPath = new URL(LBC_ULTRA_PROXY_URL).pathname;
+    if (url.origin !== new URL(LBC_ULTRA_PROXY_URL).origin) return send(input, init);
+    const rewritable = [
+      `${proxyPath}/v1/chat/completions`,
+      `${proxyPath}/v1/models`,
+      `${proxyPath}/chat/completions`,
+      `${proxyPath}/models`,
+    ];
+    if (!rewritable.includes(path)) return send(input, init);
+    const target = `${LBC_ULTRA_PROXY_URL}${url.search}`;
+    return typeof input === 'string' || input instanceof URL
+      ? send(target, init)
+      : send(new Request(target, input), init);
+  };
 }
 
 export const DEFAULT_BASE_URLS: Partial<Record<ProviderKind, string>> = {
@@ -148,6 +198,9 @@ export function openAICompatibleBaseUrl(kind: ProviderKind, baseUrl?: string): s
   if (kind === 'openrouter') return fallback;
   const url = (baseUrl?.trim() || fallback)?.replace(/\/+$/, '');
   if (!url) return undefined;
+  // The LBC Ultra proxy typed bare (no /v1) normalizes to its /v1 base, so the SDK appends /v1/chat/completions
+  // and /v1/models, which lbcUltraFetch rewrites back to the single proxy path.
+  if (isLbcUltraBaseUrl(url)) return LBC_ULTRA_BASE_URL;
   if (kind === 'ollama' || kind === 'lmstudio') return url.endsWith('/v1') ? url : `${url}/v1`;
   return url;
 }
@@ -215,14 +268,16 @@ export function createModel(spec: ModelSpec, options: CreateModelOptions = {}): 
     default: {
       // Ollama, LM Studio, OpenRouter and any other OpenAI-compatible server: chat completions at the base URL.
       const accounting = kind === 'openrouter' ? usageAccounting(fetch ?? globalThis.fetch) : null;
+      // The LBC Ultra proxy is single-path: rewrite the SDK's /v1/chat/completions back to it (see lbcUltraFetch).
+      const lbcFetch = kind === 'openai-compatible' && isLbcUltraBaseUrl(spec.baseUrl) ? lbcUltraFetch(fetch) : null;
       const openai = createOpenAI({
         apiKey: apiKey || kind,
         baseURL: openAICompatibleBaseUrl(kind, spec.baseUrl),
         ...(kind === 'openrouter'
-          ? { headers: { 'HTTP-Referer': 'https://nanobrowser.ai', 'X-Title': 'Nanobrowser' } }
+          ? { headers: { 'HTTP-Referer': 'https://lbchub.site', 'X-Title': 'LBC Ultra' } }
           : {}),
         // OpenRouter reports a request's cost in its usage when asked.
-        fetch: accounting?.fetch ?? fetch,
+        fetch: accounting?.fetch ?? lbcFetch ?? fetch,
       });
       return {
         spec,

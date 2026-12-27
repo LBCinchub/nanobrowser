@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // The update from the old Nanobrowser, in a real browser. The old version's storage, a made-up copy, is written into
 // chrome.storage.local, which is where an update to the same extension finds it, and the move runs as a worker start
 // runs it, twice. Then the panel's What's new card (the quick start hidden under it), Got it, and Settings → Data's
@@ -20,7 +21,7 @@ import { sleep, waitForLoad } from './helpers';
 import { panel } from './panel-chat';
 
 const NB_KEYS = ['nb.providers', 'nb.keys', 'nb.settings', 'nb.siteRules', UPGRADE_KEY, WHATS_NEW_KEY];
-const CARD = "What's new in Nanobrowser 0.3";
+const CARD = "What's new in LBC Ultra 0.3";
 // The quick start's first fixed starter.
 const STARTER = 'Summarize this page';
 

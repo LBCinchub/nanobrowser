@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Analytics in the worker: the start-up step that applies the old version's choice, the daily counts and the triggers
 // that send. It is the only code that writes the analytics keys. Nothing is sent before the
 // start-up step has finished, and nothing at all from a build with no destination.
@@ -80,7 +81,8 @@ export function restartAnalytics(): void {
 
 /**
  * Runs once per worker start, after the move from the old Nanobrowser: when the analytics state does not exist yet, it
- * is made, and an old version's "Help improve Nanobrowser" choice sets both switches. A failed move leaves the state
+ * is made. LBC Ultra does not carry over the old version's analytics choice (it was on by default there): both
+ * switches stay at their LBC Ultra default, off, until the user turns them on. A failed move leaves the state
  * missing, so the step runs again later. True once the step has finished.
  */
 export function analyticsReady(): Promise<boolean> {
@@ -101,10 +103,6 @@ async function startUp(): Promise<void> {
     const stored = await local.get([ANALYTICS_KEY, UPGRADE_KEY]);
     if (stored[ANALYTICS_KEY]) return;
     const record = stored[UPGRADE_KEY] as UpgradeRecord | undefined;
-    if (typeof record?.analytics === 'boolean') {
-      const on = record.analytics;
-      await settingsStorage.set(s => ({ ...s, analyticsPing: on, analyticsStats: on }));
-    }
     const state: AnalyticsState = { installWeek: record ? 'v0.2' : 'unknown' };
     await local.set({ [ANALYTICS_KEY]: state });
   });

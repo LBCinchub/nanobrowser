@@ -1,13 +1,21 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // The first run: the welcome page, opened when the extension is installed. Three steps: what Nanobrowser does with a
 // coach mark for Chrome's pin button; choosing a model (local or cloud, or Set it later); and three tips for safe use,
 // with a row that allows the browser features.
 // It uses Settings' type and cards, with the logo above the title.
 import { Fragment, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { listModels, resolveProfile } from '@src/llm';
+import { isLbcUltraBaseUrl, listModels, resolveProfile } from '@src/llm';
 import type { ModelList, ProviderKind } from '@src/llm';
 import { newId } from '@src/store/conversations';
-import { DEFAULT_SETTINGS, findModel, keysStorage, providersStorage, settingsStorage } from '@src/store/settings';
+import {
+  DEFAULT_SETTINGS,
+  findModel,
+  keysStorage,
+  LBC_ULTRA_PROVIDER_ID,
+  providersStorage,
+  settingsStorage,
+} from '@src/store/settings';
 import type { ModelEntry, ProviderConfig } from '@src/store/settings';
 import { Button, Input, Notice, Select, Switch } from '@src/ui/components';
 import { useStorage } from '@src/ui/hooks';
@@ -22,14 +30,21 @@ import { EdgeExtensionsIcon, ExtensionsIcon, Logo, PinIcon, SlantedPinIcon } fro
 
 const STEPS: MessageKey[] = ['welcome.step.welcome', 'welcome.step.model', 'tips.title'];
 const NO_PROVIDERS: ProviderConfig[] = [];
+const NO_KEYS: Record<string, string> = {};
 const PANEL_PATH = 'sidepanel.html';
 
 export function Welcome() {
   useLanguage();
   const settings = useStorage(settingsStorage, DEFAULT_SETTINGS);
   const providers = useStorage(providersStorage, NO_PROVIDERS);
-  // Step 2's Next waits for a default model; until then, Set it later goes on.
-  const hasModel = !!findModel(providers, settings.defaultModel);
+  const keys = useStorage(keysStorage, NO_KEYS);
+  // Step 2's Next waits for a default model; until then, Set it later goes on. The seeded LBC Ultra (Astra)
+  // provider is the default from the first run but ships with no key, so it only counts once the user has
+  // stored their lbchub.site session token for it (the token field on step 2, or Settings → Providers).
+  const found = findModel(providers, settings.defaultModel);
+  const needsToken =
+    !!found && (found.provider.id === LBC_ULTRA_PROVIDER_ID || isLbcUltraBaseUrl(found.provider.baseUrl));
+  const hasModel = !!found && (!needsToken || !!keys[found.provider.id]?.trim());
   const [step, setStep] = useState(0);
   const tabId = useRef<number | undefined>();
   useEffect(() => void setLanguage(settings.uiLanguage), [settings.uiLanguage]);
@@ -170,6 +185,7 @@ function ModelStep() {
   ];
   return (
     <>
+      <AstraTokenCard />
       <p>{t('welcome.model.intro')}</p>
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-2" role="radiogroup" aria-label={t('welcome.step.model')}>
         {options.map(o => (
@@ -187,6 +203,36 @@ function ModelStep() {
       </div>
       {choice ? <ModelSetup key={choice} local={choice === 'local'} /> : null}
     </>
+  );
+}
+
+/**
+ * The seeded LBC Ultra (Astra) provider needs the user's own lbchub.site session token before it can chat, and
+ * no key ships in code. Until one is stored, step 2 offers the token field here (the same key Settings →
+ * Providers edits); once stored, the card goes away and Next opens.
+ */
+function AstraTokenCard() {
+  const providers = useStorage(providersStorage, NO_PROVIDERS);
+  const keys = useStorage(keysStorage, NO_KEYS);
+  const [token, setToken] = useState('');
+  const astra = providers.find(p => p.id === LBC_ULTRA_PROVIDER_ID || isLbcUltraBaseUrl(p.baseUrl));
+  if (!astra || keys[astra.id]?.trim()) return null;
+  return (
+    <SettingsCard className="flex flex-col gap-4">
+      <SettingsRow label={astra.name} description={t('models.lbcKeyHint')}>
+        <div className="flex flex-col gap-2">
+          <KeyInput label={t('models.apiKey')} className="w-72 max-w-full" value={token} onChange={setToken} />
+          <KeyLink href="https://lbchub.site" />
+        </div>
+      </SettingsRow>
+      <Button
+        className="self-end"
+        variant="primary"
+        disabled={!token.trim()}
+        onClick={() => void keysStorage.set(k => ({ ...k, [astra.id]: token.trim() }))}>
+        {t('models.saveKey')}
+      </Button>
+    </SettingsCard>
   );
 }
 

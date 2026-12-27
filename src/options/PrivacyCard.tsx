@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Settings → Data → Privacy: the anonymous daily ping and the usage counts. The worker sends; this card only sets the
 // two switches.
 import { DEFAULT_SETTINGS, settingsStorage } from '@src/store/settings';
@@ -6,7 +7,7 @@ import { useStorage } from '@src/ui/hooks';
 import { t } from '@src/ui/i18n';
 import { SettingsCard, SettingsRow } from './SettingsCard';
 
-export const PRIVACY_URL = 'https://github.com/nanobrowser/nanobrowser/blob/HEAD/PRIVACY.md';
+export const PRIVACY_URL = 'https://lbchub.site/privacy';
 
 export function PrivacyCard() {
   const settings = useStorage(settingsStorage, DEFAULT_SETTINGS);

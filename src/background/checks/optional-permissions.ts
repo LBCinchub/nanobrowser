@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Chrome permissions on update and the features without the optional ones. Two checks:
 // - `permission-warnings`: the warnings Chrome would show for this build's manifest with the product's permission
 //   lists, against those of the old Nanobrowser's manifest (passed in the arguments by fixtures/autorun.mjs). An update
@@ -161,7 +162,7 @@ defineCheck({
         'the Save card in Auto mode',
       );
       report.cardInAuto = card.includes('nb-check-optional.csv');
-      report.askFirstShown = card.includes('Chrome asks you first to let Nanobrowser save files.');
+      report.askFirstShown = card.includes('Chrome asks you first to let LBC Ultra save files.');
       await panel(id, 'click', { label: 'Save' });
       const refused = await until(
         async () => (await panel(id, 'read')).body,
@@ -217,7 +218,7 @@ defineCheck({
       await waitForLoad(settings.id!);
       await until(
         async () => (await options('read')).body ?? '',
-        b => b.includes('Welcome to Nanobrowser'),
+        b => b.includes('Welcome to LBC Ultra'),
         'the welcome page',
       );
       await options('click', { label: 'Next' });

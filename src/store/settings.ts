@@ -1,5 +1,7 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Settings, provider configurations and API keys in chrome.storage.local. Keys sit under a key of their own: they
 // are never exported and never logged.
+import { LBC_ULTRA_BASE_URL } from '../llm/providers';
 import type { ProviderKind } from '../llm/providers';
 import { resolveProfile } from '../llm/profiles';
 import type { LearntFacts } from '../llm/profiles';
@@ -40,9 +42,18 @@ export interface Settings {
   pageBorder: boolean;
 }
 
+/**
+ * The seeded LBC Ultra provider (fresh installs): an OpenAI-compatible endpoint at lbchub.site. No key or secret is
+ * shipped in code — the user pastes their own lbchub.site session token into this provider's API key field in
+ * Settings → Providers, and it is stored only in this browser (nb.keys) like any other provider key.
+ */
+export const LBC_ULTRA_PROVIDER_ID = 'lbc-ultra-astra';
+export const LBC_ULTRA_MODEL = 'gpt-6.3-astra';
+export { LBC_ULTRA_BASE_URL };
+
 export const DEFAULT_SETTINGS: Settings = {
   defaultMode: 'ask',
-  defaultModel: null,
+  defaultModel: { providerId: LBC_ULTRA_PROVIDER_ID, model: LBC_ULTRA_MODEL },
   reasoning: 'medium',
   turnCap: 100,
   customInstructions: '',
@@ -54,8 +65,9 @@ export const DEFAULT_SETTINGS: Settings = {
   autoNoticeShown: false,
   agentTabsOnEnd: 'ask',
   onboarded: false,
-  analyticsPing: true,
-  analyticsStats: true,
+  // LBC Ultra: analytics are off unless the user turns them on in Settings → Privacy.
+  analyticsPing: false,
+  analyticsStats: false,
   pageBorder: true,
 };
 
@@ -116,7 +128,19 @@ export interface ProviderConfig {
   models: ModelEntry[];
 }
 
-export const providersStorage = createStorage<ProviderConfig[]>('nb.providers', [], { liveUpdate: true });
+export const DEFAULT_PROVIDERS: ProviderConfig[] = [
+  {
+    id: LBC_ULTRA_PROVIDER_ID,
+    kind: 'openai-compatible',
+    name: 'LBC Ultra (Astra)',
+    baseUrl: LBC_ULTRA_BASE_URL,
+    models: [{ name: LBC_ULTRA_MODEL }],
+  },
+];
+
+export const providersStorage = createStorage<ProviderConfig[]>('nb.providers', DEFAULT_PROVIDERS, {
+  liveUpdate: true,
+});
 
 /** API keys by provider id. Never exported, never logged, never sent anywhere but to their provider. */
 export const keysStorage = createStorage<Record<string, string>>('nb.keys', {}, { liveUpdate: true });

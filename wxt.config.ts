@@ -5,6 +5,9 @@ import react from '@vitejs/plugin-react-swc';
 import tailwindcss from 'tailwindcss';
 import autoprefixer from 'autoprefixer';
 import { permissionLists } from './src/ui/manifest-permissions';
+// Reproducible LBC icons: writes public/icon-*.png + brand logo from text source,
+// so a fresh clone builds the shipped zip without binary-only assets.
+import './scripts/generate-brand-assets.mjs';
 
 // The autorun build (fixtures/autorun.mjs) keeps the optional permissions required, unless it is asked to build with the
 // product's lists (WXT_PRODUCT_PERMISSIONS), to check the features without them.
@@ -31,7 +34,6 @@ export default defineConfig({
     icons: { 128: 'icon-128.png' },
     commands: {
       'open-panel': { suggested_key: { default: 'Alt+Shift+N' }, description: '__MSG_commandOpenPanel__' },
-      'open-test-panel': { description: 'Open the browser control test panel (developers)' },
     },
   },
   // `pnpm zip` packs dist/ into dist-zip/, outside the folder Chrome loads.
