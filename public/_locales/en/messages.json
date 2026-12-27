@@ -1,17 +1,17 @@
 {
   "extName": {
-    "message": "Nanobrowser"
+    "message": "LBC Ultra"
   },
   "extDescription": {
     "message": "An AI agent that works in your browser, in a side panel beside the page"
   },
   "actionTitle": {
-    "message": "Open Nanobrowser"
+    "message": "Open LBC Ultra"
   },
   "commandOpenPanel": {
-    "message": "Open the Nanobrowser panel"
+    "message": "Open the LBC Ultra panel"
   },
   "menuAskAboutSelection": {
-    "message": "Ask Nanobrowser about this"
+    "message": "Ask LBC Ultra about this"
   }
 }

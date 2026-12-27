@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // The update from the old Nanobrowser (0.2). It ran on the same store listing, so its data is in this extension's
 // chrome.storage.local. On each worker start, while that data is there, this moves the user's providers, keys, default
 // model, saved prompts and blocked sites into this version's stores, then removes the old keys. The old conversations
@@ -7,7 +8,7 @@
 // are removed only once the record is stored, and nothing is written twice, so a worker stopped half way finishes on
 // its next start.
 import { siteOf } from '@src/browser-control';
-import { OLD_CHATS_KEY, OLD_KEYS, UPGRADE_KEY, listShortcuts, mergeSettings, saveShortcut } from '@src/store';
+import { OLD_CHATS_KEY, OLD_KEYS, UPGRADE_KEY, listShortcuts, saveShortcut } from '@src/store';
 import type { ReasoningEffort } from '@src/llm/catalogue';
 import type { ModelRef, ProviderConfig, ProviderKind, SiteRuleEntry, UpgradeRecord } from '@src/store';
 import { addFirstShortcuts } from './first-run';
@@ -314,8 +315,10 @@ async function moveSettings(stored: Record<string, unknown>, favorites: number):
     'nb.keys': { ...keys, ...((now['nb.keys'] as Record<string, string> | undefined) ?? {}) },
     'nb.siteRules': { ...sites.rules, ...((now['nb.siteRules'] as Record<string, SiteRuleEntry> | undefined) ?? {}) },
   };
-  const settings = mergeSettings(now['nb.settings']);
-  if (def && !settings.defaultModel) {
+  // The stored default, not the merged one: fresh installs seed the LBC Ultra provider as default, and an old
+  // version's own default model still wins over that seed.
+  const storedSettings = now['nb.settings'] as { defaultModel?: unknown } | undefined;
+  if (def && !storedSettings?.defaultModel) {
     items['nb.settings'] = {
       ...((now['nb.settings'] as object | undefined) ?? {}),
       defaultModel: def.model,

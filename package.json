@@ -1,12 +1,12 @@
 {
-  "name": "nanobrowser",
-  "version": "0.3.0",
+  "name": "lbc-ultra",
+  "version": "3.0.0",
   "private": true,
-  "description": "AI web automation Chrome extension",
+  "description": "LBC Ultra: AI web automation Chrome extension (based on Nanobrowser, Apache-2.0)",
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "https://github.com/nanobrowser/nanobrowser.git"
+    "url": "https://github.com/LBCinchub/nanobrowser.git"
   },
   "type": "module",
   "scripts": {

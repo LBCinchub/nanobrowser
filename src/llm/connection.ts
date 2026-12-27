@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 // Test models and model lists for the Models page. Called from the options page directly: the page needs no
 // worker command.
 import { AwsClient } from 'aws4fetch';
@@ -8,6 +9,8 @@ import {
   bedrockRegion,
   createModel,
   DEFAULT_BASE_URLS,
+  isLbcUltraBaseUrl,
+  lbcUltraFetch,
   openAICompatibleBaseUrl,
   parseBedrockKey,
   redactingFetch,
@@ -309,10 +312,12 @@ export async function listModels(
   spec: Pick<ModelSpec, 'kind' | 'apiKey' | 'baseUrl'>,
   fetchFn: typeof fetch = fetch,
 ): Promise<ModelList> {
+  // The LBC Ultra proxy lists models on GET at its single path: rewrite .../v1/models back to it.
+  const send = isLbcUltraBaseUrl(spec.baseUrl) ? lbcUltraFetch(fetchFn) : fetchFn;
   const get = async (url: string, headers: Record<string, string> = {}) => {
     let response: Response;
     try {
-      response = await fetchFn(url, { headers });
+      response = await send(url, { headers });
     } catch (error) {
       throw Object.assign(new Error(`Could not reach ${new URL(url).host}`), { originRefused: isOriginRefused(error) });
     }
@@ -362,7 +367,7 @@ export async function listModels(
       break;
     }
     case 'bedrock': {
-      entries = await bedrockEntries(spec, fetchFn);
+      entries = await bedrockEntries(spec, send);
       break;
     }
     default: {

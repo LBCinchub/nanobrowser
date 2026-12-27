@@ -1,7 +1,7 @@
-// The page Chrome opens after Nanobrowser is removed: a short Google Form, in English for every language, asking why.
-// Its address carries nothing about the user.
-export const UNINSTALL_FORM =
-  'https://docs.google.com/forms/d/e/1FAIpQLSfWb8EUQ3Z0ey7nJ0ekbwuNPtBq_88M_2eZ4IxUQ8JiyyQhXA/viewform';
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
+// LBC Ultra sets no uninstall page (the upstream Nanobrowser feedback form is not used); an empty URL clears any
+// page an earlier build set.
+export const UNINSTALL_FORM = '';
 
 /** Sets the page at worker start. */
 export function setUninstallPage(): void {

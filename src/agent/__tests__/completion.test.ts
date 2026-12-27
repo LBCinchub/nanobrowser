@@ -1,3 +1,4 @@
+// Modified by LBC (2026) from Nanobrowser, Apache-2.0
 import 'fake-indexeddb/auto';
 import { afterEach, describe, expect, it } from 'vitest';
 import { IDBFactory } from 'fake-indexeddb';
@@ -205,8 +206,8 @@ describe('guards', () => {
     const layer = new FakeLayer({ find: () => ok('nothing') });
     const same = (id: string) => ({ toolCalls: [call('find', { name: 'Checkout' }, id)] });
     const { texts } = await run([same('a'), same('b'), same('c'), { text: 'Not found.' }], layer);
-    expect(texts.b).not.toMatch(/Nanobrowser note/);
-    expect(texts.c).toMatch(/\[Nanobrowser note: you made the same call with the same outcome 3 times/);
+    expect(texts.b).not.toMatch(/LBC Ultra note/);
+    expect(texts.c).toMatch(/\[LBC Ultra note: you made the same call with the same outcome 3 times/);
   });
 
   it('nudges at two no-effect actions on a target, stops at three, and salvages with done', async () => {
